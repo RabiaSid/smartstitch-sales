@@ -27,6 +27,8 @@ export const cookieOptions = {
   sameSite: 'lax' as const,
   maxAge: 7 * 24 * 60 * 60,
   path: '/',
+  // e.g. ".smartstitch.online" so one sign-in works on every SmartStitch subdomain
+  ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
 }
 
 function userFromToken(token: string | undefined): StoredUser | null {

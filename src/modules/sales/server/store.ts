@@ -99,7 +99,8 @@ const dataDir = () => path.resolve(process.env.DATA_DIR || '.data')
 const saved = () => (globalThis.__salesSaved ??= new Map())
 
 function fresh(): Store {
-  const demo = process.env.DEMO_SEED === 'true'
+  // Demo users have fake string ids; never let them into the shared `users` collection.
+  const demo = process.env.DEMO_SEED === 'true' && mode() === 'file'
   return { ...(demo ? buildDemoSeed() : buildStarterData()), files: {}, settings: structuredClone(DEFAULT_SETTINGS) } as Store
 }
 
@@ -189,7 +190,12 @@ export const SALES_COLLECTIONS = {
   meta: 'sales_settings',
 } as const
 const USERS = SALES_COLLECTIONS.users
-const DB_NAME = () => process.env.MONGODB_DB || 'smartstitch'
+// Rule: every SmartStitch app uses the one `smartstitch` database. Refuse anything else.
+const DB_NAME = () => {
+  const name = process.env.MONGODB_DB || 'smartstitch'
+  if (name !== 'smartstitch') throw new Error(`MONGODB_DB must be "smartstitch" (got "${name}"). All SmartStitch apps share one database.`)
+  return name
+}
 
 type MongoDb = import('mongodb').Db
 type UserDoc = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -222,14 +228,14 @@ async function oid(id: string): Promise<unknown> {
 // profile to someone who already logs in to socials instead of duplicating them.
 declare global {
   // eslint-disable-next-line no-var
-  var __salesEmailIndex: Map<string, { id: string; hasPassword: boolean }> | undefined
+  var __salesEmailIndex: Map<string, { id: string; name: string; password?: string }> | undefined
 }
 const emailIndex = () => (globalThis.__salesEmailIndex ??= new Map())
 
 /** Existing shared-account id for this email, or a fresh one. */
-export function accountIdForEmail(email: string): { id: string; existing: boolean } {
+export function accountIdForEmail(email: string): { id: string; existing: boolean; name?: string; password?: string } {
   const hit = emailIndex().get(email.trim().toLowerCase())
-  return hit ? { id: hit.id, existing: hit.hasPassword } : { id: newObjectIdHex(), existing: false }
+  return hit?.password ? { id: hit.id, existing: true, name: hit.name, password: hit.password } : { id: hit?.id ?? newObjectIdHex(), existing: false }
 }
 
 function userFromDoc(d: UserDoc): StoredUser {
@@ -242,8 +248,8 @@ function userFromDoc(d: UserDoc): StoredUser {
     role: sales.role === 'admin' ? 'admin' : 'sales',
     isSalesManager: Boolean(sales.isSalesManager),
     initials: sales.initials || name.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase(),
-    timezone: d.timezone || 'Asia/Karachi',
-    phone: d.phone || '',
+    timezone: sales.timezone || d.timezone || 'Asia/Karachi',
+    phone: sales.phone ?? d.phone ?? '',
     signature: sales.signature ?? `${name}\nSmartStitch\nsmartstitch.online`,
     notificationPrefs: sales.notificationPrefs ?? { email: true, inApp: true, morningDigest: true },
     active: sales.active !== false,
@@ -256,10 +262,10 @@ async function userUpsert(d: MongoDb, u: StoredUser) {
   const set: Record<string, unknown> = {
     name: u.name,
     email: u.email.toLowerCase(),
-    phone: u.phone ?? '',
-    timezone: u.timezone,
     sales: {
       role: u.role,
+      phone: u.phone ?? '',
+      timezone: u.timezone,
       isSalesManager: u.isSalesManager,
       initials: u.initials,
       signature: u.signature,
@@ -299,8 +305,8 @@ async function loadUsers(d: MongoDb): Promise<StoredUser[]> {
   idx.clear()
   const out: StoredUser[] = []
   for (const doc of docs) {
-    if (doc.email) idx.set(String(doc.email).toLowerCase(), { id: String(doc._id), hasPassword: Boolean(doc.password) })
-    if (!doc.sales) continue
+    if (doc.email) idx.set(String(doc.email).toLowerCase(), { id: String(doc._id), name: String(doc.name ?? ''), password: doc.password ? String(doc.password) : undefined })
+    if (!doc.sales || !Array.isArray(doc.access) || !doc.access.includes('sales')) continue
     const u = userFromDoc(doc)
     out.push(u)
   }
@@ -313,7 +319,14 @@ async function loadUsers(d: MongoDb): Promise<StoredUser[]> {
  */
 async function syncUsers(s: Store) {
   const d = await db()
-  for (const u of await loadUsers(d)) {
+  const remote = await loadUsers(d)
+  for (const u of remote) {
+    // Same email under another id (an account made elsewhere won): drop our copy, keep theirs.
+    const dup = s.users.findIndex((x) => x.id !== u.id && x.email === u.email && !remote.some((r) => r.id === x.id))
+    if (dup >= 0) {
+      saved().delete(`users:${s.users[dup]!.id}`)
+      s.users.splice(dup, 1)
+    }
     const key = `users:${u.id}`
     const json = JSON.stringify(u)
     const local = s.users.find((x) => x.id === u.id)
@@ -332,7 +345,7 @@ async function takeRawInbox(): Promise<Record<string, unknown>[]> {
   const col = (await db()).collection(LIST_COLLECTIONS.websiteLeads)
   const out: Record<string, unknown>[] = []
   for (let i = 0; i < 200; i++) {
-    const raw = await col.findOneAndDelete({ doc: { $exists: false } })
+    const raw = await col.findOneAndDelete({ doc: { $exists: false }, importError: { $exists: false } })
     if (!raw) break
     out.push(raw as Record<string, unknown>)
   }
@@ -422,7 +435,7 @@ function bootstrapAdmin(s: Store): boolean {
   const account = accountIdForEmail(email)
   s.users.push({
     id: account.id,
-    name,
+    name: account.name || name,
     email,
     role: 'admin',
     isSalesManager: false,
@@ -432,7 +445,7 @@ function bootstrapAdmin(s: Store): boolean {
     notificationPrefs: { email: true, inApp: true, morningDigest: true },
     active: true,
     createdAt: new Date().toISOString(),
-    passwordHash: account.existing ? undefined : hashPassword(password),
+    passwordHash: account.existing ? account.password : hashPassword(password),
   })
   return true
 }
@@ -510,7 +523,9 @@ async function tick() {
           try {
             receiveWebsiteLead(r)
           } catch (e) {
+            // Keep the website's row for a person to fix; it is skipped from now on.
             console.error('[store] inbox row rejected', (e as Error).message, JSON.stringify(r))
+            await (await db()).collection(LIST_COLLECTIONS.websiteLeads).insertOne({ ...r, importError: (e as Error).message, importErrorAt: new Date() } as never)
           }
         }
       }

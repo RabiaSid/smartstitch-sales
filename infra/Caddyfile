@@ -1,0 +1,5 @@
+# Point an A record for this name at the server's IP first; Caddy then gets the HTTPS certificate itself.
+sales.smartstitch.online {
+	encode gzip
+	reverse_proxy app:3000
+}

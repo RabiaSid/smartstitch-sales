@@ -28,8 +28,16 @@ export interface AudienceRow {
 }
 
 /** Sandboxed render of an email's HTML (no scripts run). */
+// Grey box for image slots not filled in yet ("[p1.image_url]"), so the preview
+// doesn't request that text as a URL from our own server.
+const EMPTY_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'%3E%3Crect width='4' height='3' fill='%23e7e2d8'/%3E%3C/svg%3E"
+const previewSafe = (html: string) =>
+  html
+    .replace(/(src|background)="\[[\w.]+\]"/g, `$1="${EMPTY_IMG}"`)
+    .replace(/url\('\[[\w.]+\]'\)/g, `url('${EMPTY_IMG}')`)
+
 export function HtmlFrame({ html, className }: { html: string; className?: string }) {
-  return <iframe title="Email preview" sandbox="" srcDoc={html} className={cn('w-full rounded-lg border bg-white', className)} />
+  return <iframe title="Email preview" sandbox="" srcDoc={previewSafe(html)} className={cn('w-full rounded-lg border bg-white', className)} />
 }
 
 // ---------- New campaign ----------

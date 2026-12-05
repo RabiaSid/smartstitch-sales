@@ -46,10 +46,10 @@ export function createUser(actor: StoredUser, body: Record<string, unknown>) {
     notificationPrefs: { email: true, inApp: true, morningDigest: true },
     active: true,
     createdAt: nowIso(),
-    passwordHash: account.existing ? undefined : hashPassword(password),
+    passwordHash: account.existing ? account.password : hashPassword(password),
   }
   s.users.push(u)
-  return { ...publicUser(u), active: true, createdAt: u.createdAt }
+  return { ...publicUser(u), active: true, createdAt: u.createdAt, linkedExisting: account.existing }
 }
 
 export function patchUser(actor: StoredUser, id: string, body: Record<string, unknown>) {
@@ -107,5 +107,7 @@ export function checkLogin(ip: string, email: string, password: string) {
     throw new HttpError(401, 'Email or password is wrong')
   }
   attempts.delete(ip)
+  // Old scrypt hash (earlier version of this app): store it as bcrypt now.
+  if (!u.passwordHash!.startsWith('$2')) u.passwordHash = hashPassword(password)
   return u
 }

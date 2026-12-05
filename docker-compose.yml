@@ -1,12 +1,29 @@
-# Free, self-hosted pieces for the lead engine.
-#   docker compose up -d searxng          -> search on http://localhost:8080
-#   docker compose up -d searxng mongo    -> also MongoDB (set MONGODB_URI=mongodb://localhost:27017)
+# Production on a VPS:   docker compose up -d --build
+#   app      -> the sales dashboard (reads .env)
+#   searxng  -> free self-hosted search for the lead engine (private, not exposed)
+#   caddy    -> HTTPS for sales.smartstitch.online (free Let's Encrypt certificate, auto-renewed)
+# Local dev with only search:   docker compose up -d searxng
 services:
+  app:
+    # Small server: set APP_IMAGE=ghcr.io/<github-user>/<repo>:latest in .env and run
+    #   docker compose pull && docker compose up -d --no-build
+    # (image built by .github/workflows/docker.yml). Big server: docker compose up -d --build
+    image: ${APP_IMAGE:-smartstitch-sales:local}
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - SEARXNG_URL=http://searxng:8080
+      - ENGINE_ALLOW_PRIVATE=false
+    volumes:
+      - app-data:/app/.data          # outbox copies / file fallback; MongoDB holds the real data
+    depends_on: [searxng]
+
   searxng:
     image: searxng/searxng:latest
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8080:8080"   # local only; the dashboard server calls it
+      - "127.0.0.1:8080:8080"        # only reachable from this machine
     volumes:
       - ./infra/searxng:/etc/searxng:rw
     environment:
@@ -16,13 +33,19 @@ services:
     logging:
       options: { max-size: "1m", max-file: "1" }
 
-  mongo:
-    image: mongo:7
+  caddy:
+    image: caddy:2
     restart: unless-stopped
     ports:
-      - "127.0.0.1:27017:27017"
+      - "80:80"
+      - "443:443"
     volumes:
-      - mongo-data:/data/db
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
 
 volumes:
-  mongo-data:
+  app-data:
+  caddy-data:
+  caddy-config:

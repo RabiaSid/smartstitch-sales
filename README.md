@@ -36,3 +36,5 @@ fetch('https://sales.smartstitch.online/api/leads', {
   body: JSON.stringify({ name, email, phone, company, country: 'US', product: 'Hoodie', quantity: 120, message }),
 })
 ```
+
+**Going live:** see [DEPLOY.md](DEPLOY.md) (VPS + Docker + automatic HTTPS for sales.smartstitch.online).

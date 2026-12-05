@@ -312,7 +312,8 @@ export function TeamManager({ users, meId }: { users: TeamRow[]; meId: string })
           <DialogHeader><DialogTitle>Add a team member</DialogTitle></DialogHeader>
           <form id="add-user" className="grid gap-3 sm:grid-cols-2" onSubmit={async (e) => {
             e.preventDefault()
-            const r = await call('/users', { body: { ...f, role: f.role === 'manager' ? 'sales' : f.role, isSalesManager: f.role === 'manager' }, success: 'Added. Share the password with them.' })
+            const r = await call<{ linkedExisting?: boolean }>('/users', { body: { ...f, role: f.role === 'manager' ? 'sales' : f.role, isSalesManager: f.role === 'manager' } })
+            if (r) toast.success(r.linkedExisting ? 'They already have a SmartStitch login. Sales access added; they sign in with their existing password.' : 'Added. Share the password with them.')
             if (r) { setOpen(false); setF({ name: '', email: '', role: 'sales', isSalesManager: false, password: '' }) }
           }}>
             <F label="Name"><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></F>

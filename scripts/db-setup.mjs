@@ -25,6 +25,10 @@ if (!uri) {
   process.exit(1)
 }
 const DB = process.env.MONGODB_DB || 'smartstitch'
+if (DB !== 'smartstitch') {
+  console.error(`MONGODB_DB must be "smartstitch" (got "${DB}"). All SmartStitch apps share one database.`)
+  process.exit(1)
+}
 
 const LISTS = {
   leads: 'sales_leads',
@@ -84,10 +88,10 @@ for (const src of sources) {
     const set = {
       name: u.name,
       email,
-      phone: u.phone ?? '',
-      timezone: u.timezone ?? 'Asia/Karachi',
       sales: {
         role: u.role,
+        phone: u.phone ?? '',
+        timezone: u.timezone ?? 'Asia/Karachi',
         isSalesManager: Boolean(u.isSalesManager),
         initials: u.initials,
         signature: u.signature,

@@ -211,9 +211,13 @@ function Notifications() {
   const { apiBase } = useSales()
   const [items, setItems] = useState<Notification[]>([])
   const load = useCallback(async () => {
-    const res = await fetch(`${apiBase}/notifications`)
-    const json = await res.json().catch(() => ({}))
-    setItems(json.data ?? [])
+    try {
+      const res = await fetch(`${apiBase}/notifications`)
+      const json = await res.json().catch(() => ({}))
+      setItems(json.data ?? [])
+    } catch {
+      // Server restarting or offline: keep what we have, try again next poll.
+    }
   }, [apiBase])
   useEffect(() => {
     load()
