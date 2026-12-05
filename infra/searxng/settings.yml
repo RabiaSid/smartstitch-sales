@@ -1,0 +1,35 @@
+# Minimal SearXNG config for the SmartStitch lead engine.
+# The engine calls /search?format=json, so "json" must be enabled below.
+use_default_settings: true
+
+general:
+  instance_name: "smartstitch-search"
+
+server:
+  # CHANGE THIS: any long random string (e.g. `openssl rand -hex 32`)
+  secret_key: "change-me-to-a-long-random-string"
+  limiter: false          # private instance, only our server calls it
+  image_proxy: false
+  method: "GET"
+
+search:
+  safe_search: 1
+  formats:
+    - html
+    - json
+
+ui:
+  static_use_hash: true
+
+# A few general web engines. If one gets rate-limited, SearXNG carries on with the rest.
+engines:
+  - name: duckduckgo
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: mojeek
+    disabled: false
+  - name: qwant
+    disabled: false

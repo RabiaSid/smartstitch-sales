@@ -1,0 +1,28 @@
+# Free, self-hosted pieces for the lead engine.
+#   docker compose up -d searxng          -> search on http://localhost:8080
+#   docker compose up -d searxng mongo    -> also MongoDB (set MONGODB_URI=mongodb://localhost:27017)
+services:
+  searxng:
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"   # local only; the dashboard server calls it
+    volumes:
+      - ./infra/searxng:/etc/searxng:rw
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8080/
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    logging:
+      options: { max-size: "1m", max-file: "1" }
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:

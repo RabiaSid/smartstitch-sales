@@ -1,0 +1,71 @@
+<!-- Subject: Production slots open for {{slots.month}} -->
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<title>SmartStitch</title>
+<style>
+  body { margin:0; padding:0; background:#F4F1EA; }
+  a { color:#0A1F44; }
+  @media (max-width:620px) {
+    .container { width:100% !important; }
+    .px { padding-left:24px !important; padding-right:24px !important; }
+    .stack { display:block !important; width:100% !important; padding:0 0 16px 0 !important; }
+    .h1 { font-size:26px !important; line-height:32px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#F4F1EA;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Only {{slots.left}} slots left. Book by {{slots.deadline}}.&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F1EA;">
+<tr><td align="center" style="padding:24px 12px;">
+  <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#FFFFFF;border-radius:14px;overflow:hidden;">
+    <!-- Header -->
+    <tr><td class="px" style="background:#0A1F44;padding:28px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:bold;color:#FFFFFF;letter-spacing:0.3px;">SmartStitch</td>
+        <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:bold;letter-spacing:2.5px;color:#D4AF37;text-transform:uppercase;">Premium apparel<br>manufacturing</td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="height:4px;line-height:4px;font-size:0;background:#D4AF37;">&nbsp;</td></tr>
+
+    <!-- Body -->
+    <tr><td class="px" style="padding:36px 40px 8px 40px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;color:#33415C;">
+      <h1 class="h1" style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:38px;color:#0A1F44;font-weight:bold;">Production slots for {{slots.month}}</h1>
+      <p style="margin:0 0 16px 0;">Hi {{contact.firstName}},</p>
+      <p style="margin:0 0 16px 0;">We have opened production for <strong>{{slots.month}}</strong>. Book before <strong>{{slots.deadline}}</strong> so your order ships on time for your next drop.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 24px 0;"><tr>
+        <td style="background:#F4F1EA;border-left:4px solid #D4AF37;border-radius:6px;padding:18px 20px;font-family:Arial,Helvetica,sans-serif;">
+          <p style="margin:0;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#6B7280;">Slots left</p>
+          <p style="margin:2px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:40px;font-weight:bold;color:#0A1F44;">{{slots.left}}</p>
+        </td>
+      </tr></table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;border-top:1px solid #ECE7DA;border-bottom:1px solid #ECE7DA;"><tr>
+        <td class="stack" width="33%" valign="top" style="padding:16px 8px 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:19px;color:#33415C;"><strong style="color:#0A1F44;font-size:15px;">50 pcs</strong><br>MOQ per design</td>
+        <td class="stack" width="33%" valign="top" style="padding:16px 8px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:19px;color:#33415C;"><strong style="color:#0A1F44;font-size:15px;">Free proof</strong><br>Digital mockup before production</td>
+        <td class="stack" width="33%" valign="top" style="padding:16px 0 16px 8px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:19px;color:#33415C;"><strong style="color:#0A1F44;font-size:15px;">Samples</strong><br>Adjusted on your first bulk order</td>
+      </tr></table>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;"><tr>
+        <td align="center" bgcolor="#D4AF37" style="border-radius:8px;">
+          <a href="{{cta.url}}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#0A1F44;text-decoration:none;border-radius:8px;">Reserve a slot for {{company.name}}</a>
+        </td>
+      </tr></table>
+    </td></tr>
+    <!-- Signature -->
+    <tr><td class="px" style="padding:8px 40px 32px 40px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:22px;color:#33415C;">
+      <p style="margin:0;">Best regards,</p>
+      <p style="margin:0;font-weight:bold;color:#0A1F44;">{{sender.name}}</p>
+      <p style="margin:0;color:#6B7280;">SmartStitch &middot; {{sender.phone}}</p>
+    </td></tr>
+    <!-- Footer -->
+    <tr><td class="px" style="background:#0A1F44;padding:22px 40px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#AEB7C8;">
+      <p style="margin:0 0 6px 0;"><a href="https://smartstitch.online" style="color:#D4AF37;text-decoration:none;font-weight:bold;">smartstitch.online</a> &middot; Karachi, Pakistan</p>
+      <p style="margin:0;">You are receiving this because you are in touch with SmartStitch. <a href="{{unsubscribe_url}}" style="color:#AEB7C8;text-decoration:underline;">Unsubscribe</a></p>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>
